@@ -3,9 +3,13 @@ package org.eljan.bookcrudproject.service;
 import org.eljan.bookcrudproject.entity.Book;
 import org.eljan.bookcrudproject.repository.BookRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.ResponseStatus;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class BookService {
@@ -20,25 +24,34 @@ public class BookService {
         return bookRepository.findAll();
     }
 
-    public Book getBookById(Long id){
-        return bookRepository.getById(id);
+    public Optional<Book> getBookById(Long id){
+        return bookRepository.findById(id);
     }
 
     public Book addBook(Book book){
-        return bookRepository.save(book);
+        bookRepository.save(book);
+        return book;
     }
 
-    public Book updateBook(Long id, Book newBook){
-        Book book = bookRepository.getById(id);
+    public Optional<Book> updateBook(Long id, Book newBook){
+        Optional<Book> optionalBook = bookRepository.findById(id);
 
-        book.setTitle(newBook.getTitle());
-        book.setAuthor(newBook.getAuthor());
-
-        return bookRepository.save(book);
+        if(optionalBook.isPresent()){ // need to make sure book exists before using it
+            Book currentBook = optionalBook.get();
+            currentBook.setTitle(newBook.getTitle());
+            currentBook.setAuthor(newBook.getAuthor());
+            return Optional.of(bookRepository.save(currentBook));
+        } else{
+            return Optional.empty(); // book is not found
+        }
     }
 
-    public void deleteBook(Long id){
-        bookRepository.deleteById(id);
+    public boolean deleteBook(Long id){
+        if(bookRepository.existsById(id)){
+            bookRepository.deleteById(id);
+            return true;
+        } else{
+            return false;
+        }
     }
-
 }
